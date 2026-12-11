@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG Document Assistant</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <header>
+    <h1>Document Assistant</h1>
+    <p class="muted">Ask questions about your PDFs. Every answer cites its pages.</p>
+  </header>
+
+  <label class="upload" id="drop">
+    <input type="file" id="file" accept="application/pdf" multiple hidden>
+    <strong>Upload PDF</strong>
+    <span class="muted">Click or drop files here</span>
+  </label>
+  <div id="upload-status" class="muted small" role="status"></div>
+
+  <h2>Documents</h2>
+  <p class="muted small">Tick documents to limit the search. None ticked means all.</p>
+  <ul id="docs" class="docs"></ul>
+
+  <footer class="muted small">Model: <span id="llm">…</span> · <a href="/docs">API docs</a></footer>
+</aside>
+
+<main class="chat">
+  <div id="messages" class="messages">
+    <div class="empty" id="empty">
+      <h2>Ask something about your documents</h2>
+      <p class="muted">For example: “What is the maximum operating temperature?” or
+        “How do I reset the device to factory settings?”</p>
+    </div>
+  </div>
+  <form id="ask" class="composer">
+    <textarea id="question" rows="1" placeholder="Ask a question…" required></textarea>
+    <button type="submit" id="send">Send</button>
+  </form>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
