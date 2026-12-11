@@ -110,3 +110,17 @@ def test_ollama_http_error_becomes_llm_error():
     )
     with pytest.raises(LLMError):
         p.complete("S", [{"role": "user", "content": "Q"}])
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "postgres://u:p@host/db?sslmode=require",
+        "postgresql://u:p@host/db?sslmode=require",
+        "postgresql+psycopg://u:p@host/db?sslmode=require",
+    ],
+)
+def test_database_url_is_normalised_to_psycopg(url):
+    assert Settings(database_url=url).database_url == (
+        "postgresql+psycopg://u:p@host/db?sslmode=require"
+    )

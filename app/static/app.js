@@ -1,6 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const history = [];
 const selected = new Set();
+let readOnly = false;
 
 function esc(s) {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -27,9 +28,10 @@ async function loadDocs() {
       <input type="checkbox" ${selected.has(d.id) ? "checked" : ""} aria-label="Search only this document">
       <span class="name" title="${esc(d.filename)}">${esc(d.filename)}</span>
       <span class="muted small">${d.pages} p.</span>
-      <button title="Delete" aria-label="Delete ${esc(d.filename)}">×</button>`;
+      ${readOnly ? "" : `<button title="Delete" aria-label="Delete ${esc(d.filename)}">×</button>`}`;
     li.querySelector("input").onchange = (e) => e.target.checked ? selected.add(d.id) : selected.delete(d.id);
-    li.querySelector("button").onclick = async () => {
+    const del = li.querySelector("button");
+    if (del) del.onclick = async () => {
       if (!confirm(`Delete ${d.filename}?`)) return;
       await api(`/api/documents/${d.id}`, { method: "DELETE" });
       selected.delete(d.id);
@@ -115,5 +117,15 @@ $("question").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("ask").requestSubmit(); }
 });
 
-api("/api/health").then((h) => ($("llm").textContent = h.llm)).catch(() => ($("llm").textContent = "offline"));
-loadDocs();
+api("/api/health")
+  .then((h) => {
+    $("llm").textContent = h.llm;
+    readOnly = h.read_only;
+    if (readOnly) {
+      $("drop").hidden = true;
+      $("upload-status").textContent =
+        "Public demo: uploads are off. Ask about the sample TX-200 manual, or run the app locally to use your own PDFs.";
+    }
+  })
+  .catch(() => ($("llm").textContent = "offline"))
+  .finally(loadDocs);

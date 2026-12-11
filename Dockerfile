@@ -9,6 +9,7 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY app ./app
+COPY samples ./samples
 RUN pip install ".[all]"
 
 # Bake the local embedding model into the image so startup needs no download.

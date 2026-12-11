@@ -17,7 +17,7 @@ def upload(client, data, name="tx200.pdf"):
 
 
 def test_health(client):
-    assert client.get("/api/health").json() == {"status": "ok", "llm": "fake"}
+    assert client.get("/api/health").json() == {"status": "ok", "llm": "fake", "read_only": False}
 
 
 def test_index_page_is_served(client):
@@ -73,3 +73,19 @@ def test_llm_errors_become_502(client, service):
     service.llm.complete = boom
     r = client.post("/api/chat", json={"question": "anything"})
     assert r.status_code == 502 and r.json()["detail"] == "API key is missing"
+
+
+def test_demo_mode_seeds_sample_and_blocks_writes(service, sample_pdf, tmp_path):
+    pdf = tmp_path / "tx200-manual.pdf"
+    pdf.write_bytes(sample_pdf)
+    settings = Settings(demo_mode=True, sample_pdf=str(pdf))
+    with TestClient(create_app(service, settings)) as c:
+        assert c.get("/api/health").json()["read_only"] is True
+        docs = c.get("/api/documents").json()
+        assert [d["filename"] for d in docs] == ["tx200-manual.pdf"]
+        assert upload(c, sample_pdf).status_code == 403
+        assert c.delete(f"/api/documents/{docs[0]['id']}").status_code == 403
+        assert c.post("/api/chat", json={"question": "factory reset"}).status_code == 200
+    # Restarting does not index the sample a second time.
+    with TestClient(create_app(service, settings)) as c:
+        assert len(c.get("/api/documents").json()) == 1

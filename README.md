@@ -123,17 +123,20 @@ so they run in about two seconds with no network. The integration tests exercise
 
 ## Deploying a demo
 
-The image is a standard container that listens on `$PORT`, so it runs on most hosts. A setup
-that stays on free tiers (check current limits before you rely on them):
+The repository ships a [Render Blueprint](render.yaml) for a free public demo. In demo mode
+(`DEMO_MODE=true`) the app indexes the bundled sample manual on startup and turns off uploads
+and deletes, so strangers can't fill the database. It answers in the no-key extractive mode,
+so it costs nothing to run.
 
-1. **Database:** create a free Postgres project on [Neon](https://neon.com) (pgvector is
-   available; the app runs `CREATE EXTENSION vector` itself). Copy its connection string and
-   change the prefix to `postgresql+psycopg://`.
-2. **App:** create a Web Service on [Render](https://render.com) from this repository with the
-   Docker runtime, and set `DATABASE_URL` plus your provider settings as environment variables.
-   Free instances sleep when idle, so the first request after a pause is slow.
-3. For a public demo, keep `LLM_PROVIDER=extractive` (no cost) or use a key with a low spending
-   limit.
+1. **Database:** create a free Postgres project on [Neon](https://neon.com) and copy its
+   connection string. pgvector is available there, and the app runs `CREATE EXTENSION vector`
+   itself. Plain `postgres://` / `postgresql://` URLs are accepted as they are.
+2. **App:** on [Render](https://render.com), choose *New > Blueprint*, pick this repository, and
+   paste the Neon connection string as `DATABASE_URL` when asked.
+3. Free instances sleep when idle, so the first request after a pause takes a little while.
+
+The image is a standard container that listens on `$PORT`, so it also runs on Fly.io, Railway,
+Azure Container Apps and similar hosts.
 
 ## API
 

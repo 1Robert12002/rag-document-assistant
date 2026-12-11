@@ -39,6 +39,14 @@ def build_service(settings: Settings) -> RagService:
     )
 
 
+def seed_sample(svc: RagService, path: Path) -> None:
+    """Index the sample manual once, so a fresh demo has something to ask about."""
+    if svc.store.list_documents() or not path.exists():
+        return
+    info = svc.ingest_pdf(path.name, path.read_bytes())
+    log.info("Seeded demo document %s (%d chunks)", info.filename, info.chunks)
+
+
 # ----------------------------------------------------------------- schemas --
 
 
@@ -93,6 +101,8 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
     async def lifespan(app: FastAPI):
         if getattr(app.state, "rag", None) is None:
             app.state.rag = build_service(settings)
+        if settings.demo_mode:
+            seed_sample(app.state.rag, Path(settings.sample_pdf))
         yield
 
     app = FastAPI(
@@ -103,9 +113,13 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
     )
     app.state.rag = service
 
+    def require_writable():
+        if settings.demo_mode:
+            raise HTTPException(403, "Uploads and deletes are disabled in the public demo.")
+
     @app.get("/api/health")
     def health(svc: Rag):
-        return {"status": "ok", "llm": svc.llm.name}
+        return {"status": "ok", "llm": svc.llm.name, "read_only": settings.demo_mode}
 
     @app.get("/api/documents", response_model=list[DocumentOut])
     def list_documents(svc: Rag):
@@ -113,6 +127,7 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
 
     @app.post("/api/documents", response_model=DocumentOut, status_code=201)
     async def upload_document(file: UploadFile, svc: Rag):
+        require_writable()
         name = Path(file.filename or "document.pdf").name
         if not name.lower().endswith(".pdf"):
             raise HTTPException(415, "Only PDF files are supported.")
@@ -128,6 +143,7 @@ def create_app(service: RagService | None = None, settings: Settings | None = No
 
     @app.delete("/api/documents/{document_id}", status_code=204)
     def delete_document(document_id: str, svc: Rag):
+        require_writable()
         if not svc.store.delete_document(document_id):
             raise HTTPException(404, "Document not found.")
 

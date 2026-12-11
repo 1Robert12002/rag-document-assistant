@@ -3,6 +3,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,19 @@ class Settings(BaseSettings):
     top_k: int = 5
     min_score: float = 0.0  # ignore passages less similar than this
     max_upload_mb: int = 25
+
+    # Public demo: index the bundled sample manual on startup and disable uploads/deletes.
+    demo_mode: bool = False
+    sample_pdf: str = "samples/tx200-manual.pdf"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg_driver(cls, url: str) -> str:
+        """Accept plain postgres:// URLs as given by Neon, Render, Heroku and others."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix) :]
+        return url
 
 
 @lru_cache
