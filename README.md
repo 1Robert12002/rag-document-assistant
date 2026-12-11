@@ -11,6 +11,10 @@ Built with **FastAPI**, **PostgreSQL + pgvector**, and a **pluggable LLM layer**
 OpenAI, or a local model through Ollama). Runs with one `docker compose up`, and even works
 with no API key at all.
 
+**Live demo:** <https://rag-document-assistant-x5tm.onrender.com> (read-only, preloaded with a
+sample manual, no-key mode; the free instance sleeps when idle, so the first load can take a
+minute).
+
 ![Screenshot of the chat UI answering a question with page citations](docs/screenshot.png)
 
 ## Features
